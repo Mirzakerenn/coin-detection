@@ -48,9 +48,9 @@ deteksi koin/
 
 ## Cara Menjalankan
 
-1. Masuk ke folder proyek:
+1. Clone repository dan masuk ke folder proyek:
    ```bash
-   cd "d:\KULIAH SEMOGA SUKSESSSS\semester 5\citra citra apalah\deteksi koin"
+   git clone [https://github.com/Mirzakerenn/coin-detection.git](https://github.com/Mirzakerenn/coin-detection.git) cd coin-detection
    ```
 2. (Opsional) Install dependensi jika belum terpasang:
    ```bash
