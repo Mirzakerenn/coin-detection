@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOIN.px — Pixel-Art Coin Detector & Feature Extractor</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/coin_mascot.png') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Press+Start+2P&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Subtle floating pixel background accents (inspired by reference UI) -->
+  <div class="bg-pixels" aria-hidden="true">
+    <span class="px-dot px-dot--1"></span>
+    <span class="px-dot px-dot--2"></span>
+    <span class="px-dot px-dot--3"></span>
+    <span class="px-dot px-dot--4"></span>
+    <span class="px-dot px-dot--5"></span>
+    <span class="px-dot px-dot--6"></span>
+    <span class="px-sparkle px-sparkle--1">✦</span>
+    <span class="px-sparkle px-sparkle--2">✦</span>
+    <span class="px-sparkle px-sparkle--3">✦</span>
+  </div>
+
+  <!-- Crisp reusable pixel-art SVG icon sprite -->
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="ico-upload" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="7" y="2" width="2" height="2" fill="currentColor"/>
+      <rect x="5" y="4" width="6" height="2" fill="currentColor"/>
+      <rect x="3" y="6" width="2" height="2" fill="currentColor"/>
+      <rect x="11" y="6" width="2" height="2" fill="currentColor"/>
+      <rect x="7" y="6" width="2" height="5" fill="currentColor"/>
+      <rect x="2" y="10" width="2" height="4" fill="currentColor"/>
+      <rect x="12" y="10" width="2" height="4" fill="currentColor"/>
+      <rect x="2" y="12" width="12" height="2" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-reset" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="4" y="2" width="8" height="2" fill="currentColor"/>
+      <rect x="2" y="4" width="2" height="8" fill="currentColor"/>
+      <rect x="4" y="12" width="8" height="2" fill="currentColor"/>
+      <rect x="12" y="8" width="2" height="4" fill="currentColor"/>
+      <rect x="10" y="2" width="4" height="2" fill="currentColor"/>
+      <rect x="12" y="4" width="2" height="2" fill="currentColor"/>
+      <rect x="8" y="4" width="2" height="2" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-contours" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="4" y="1" width="8" height="2" fill="currentColor"/>
+      <rect x="2" y="3" width="2" height="2" fill="currentColor"/>
+      <rect x="12" y="3" width="2" height="2" fill="currentColor"/>
+      <rect x="1" y="5" width="2" height="6" fill="currentColor"/>
+      <rect x="13" y="5" width="2" height="6" fill="currentColor"/>
+      <rect x="2" y="11" width="2" height="2" fill="currentColor"/>
+      <rect x="12" y="11" width="2" height="2" fill="currentColor"/>
+      <rect x="4" y="13" width="8" height="2" fill="currentColor"/>
+      <rect x="6" y="6" width="4" height="4" fill="currentColor" opacity="0.45"/>
+      <rect x="7" y="5" width="2" height="6" fill="currentColor"/>
+      <rect x="5" y="7" width="6" height="2" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-export" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="7" y="2" width="2" height="6" fill="currentColor"/>
+      <rect x="4" y="6" width="8" height="2" fill="currentColor"/>
+      <rect x="5" y="8" width="6" height="2" fill="currentColor"/>
+      <rect x="7" y="10" width="2" height="1" fill="currentColor"/>
+      <rect x="2" y="11" width="2" height="3" fill="currentColor"/>
+      <rect x="12" y="11" width="2" height="3" fill="currentColor"/>
+      <rect x="2" y="12" width="12" height="2" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-settings" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="6" y="1" width="4" height="2" fill="currentColor"/>
+      <rect x="6" y="13" width="4" height="2" fill="currentColor"/>
+      <rect x="1" y="6" width="2" height="4" fill="currentColor"/>
+      <rect x="13" y="6" width="2" height="4" fill="currentColor"/>
+      <rect x="3" y="3" width="10" height="10" fill="currentColor"/>
+      <rect x="6" y="6" width="4" height="4" fill="#FFFDF6"/>
+    </symbol>
+    <symbol id="ico-sparkle" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="7" y="1" width="2" height="14" fill="currentColor"/>
+      <rect x="1" y="7" width="14" height="2" fill="currentColor"/>
+      <rect x="5" y="5" width="6" height="6" fill="currentColor"/>
+      <rect x="7" y="7" width="2" height="2" fill="#FFFBE6"/>
+    </symbol>
+    <symbol id="ico-grid" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="1" y="2" width="4" height="5" fill="currentColor"/>
+      <rect x="6" y="2" width="4" height="5" fill="currentColor"/>
+      <rect x="11" y="2" width="4" height="5" fill="currentColor"/>
+      <rect x="1" y="9" width="4" height="5" fill="currentColor"/>
+      <rect x="6" y="9" width="4" height="5" fill="currentColor"/>
+      <rect x="11" y="9" width="4" height="5" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-table" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="1" y="2" width="14" height="3" fill="currentColor"/>
+      <rect x="1" y="6" width="4" height="3" fill="currentColor"/>
+      <rect x="6" y="6" width="9" height="3" fill="currentColor"/>
+      <rect x="1" y="10" width="4" height="4" fill="currentColor"/>
+      <rect x="6" y="10" width="9" height="4" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-zoom" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="3" y="2" width="6" height="2" fill="currentColor"/>
+      <rect x="2" y="3" width="2" height="6" fill="currentColor"/>
+      <rect x="8" y="3" width="2" height="6" fill="currentColor"/>
+      <rect x="3" y="8" width="6" height="2" fill="currentColor"/>
+      <rect x="9" y="9" width="2" height="2" fill="currentColor"/>
+      <rect x="11" y="11" width="3" height="3" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-close" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="2" y="2" width="3" height="3" fill="currentColor"/>
+      <rect x="5" y="5" width="2" height="2" fill="currentColor"/>
+      <rect x="7" y="7" width="2" height="2" fill="currentColor"/>
+      <rect x="9" y="5" width="2" height="2" fill="currentColor"/>
+      <rect x="11" y="2" width="3" height="3" fill="currentColor"/>
+      <rect x="5" y="9" width="2" height="2" fill="currentColor"/>
+      <rect x="9" y="9" width="2" height="2" fill="currentColor"/>
+      <rect x="2" y="11" width="3" height="3" fill="currentColor"/>
+      <rect x="11" y="11" width="3" height="3" fill="currentColor"/>
+    </symbol>
+    <symbol id="ico-alert" viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <rect x="7" y="1" width="2" height="2" fill="currentColor"/>
+      <rect x="5" y="3" width="6" height="2" fill="currentColor"/>
+      <rect x="3" y="5" width="10" height="4" fill="currentColor"/>
+      <rect x="1" y="9" width="14" height="5" fill="currentColor"/>
+      <rect x="7" y="5" width="2" height="4" fill="#FFFDF6"/>
+      <rect x="7" y="11" width="2" height="2" fill="#FFFDF6"/>
+    </symbol>
+  </svg>
+
+  <div class="app-shell">
+    <!-- Top Header / Brand Nav (inspired by ART.flora desktop header) -->
+    <header class="topbar">
+      <a href="#top" class="brand" id="brandHomeBtn" aria-label="KOIN.px Home">
+        <div class="brand-coin-frame">
+          <img
+            src="{{ url_for('static', filename='assets/coin_mascot.png') }}"
+            alt="Pixel-art gold star coin mascot"
+            class="brand-coin"
+          />
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">KOIN<span>.px</span></span>
+          <span class="brand-sub">OpenCV Coin Counter &amp; Extractor</span>
+        </div>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Workspace actions">
+        <button type="button" class="nav-pill" id="navUploadBtn" title="Upload a coin image">
+          <svg class="px-icon"><use href="#ico-upload"></use></svg>
+          <span>Upload</span>
+        </button>
+        <button type="button" class="nav-pill" id="navPipelineBtn" disabled title="Jump to 2x3 pipeline grid">
+          <svg class="px-icon"><use href="#ico-grid"></use></svg>
+          <span>Pipeline</span>
+        </button>
+        <button type="button" class="nav-pill" id="navTableBtn" disabled title="Jump to per-coin table">
+          <svg class="px-icon"><use href="#ico-table"></use></svg>
+          <span>Table</span>
+        </button>
+        <button
+          type="button"
+          class="nav-pill nav-pill--amber"
+          id="toggleSettingsBtn"
+          aria-expanded="false"
+          aria-controls="settingsDrawer"
+        >
+          <svg class="px-icon"><use href="#ico-settings"></use></svg>
+          <span>Params</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Collapsible OpenCV Parameters Drawer -->
+    <section class="settings-drawer" id="settingsDrawer" hidden aria-label="Pipeline Parameters">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <svg class="px-icon text-amber"><use href="#ico-settings"></use></svg>
+          <span>OPENCV PIPELINE PARAMETERS</span>
+        </div>
+        <span class="px-badge px-badge--cream">Defaults match deteksi_koin.py</span>
+      </div>
+
+      <div class="drawer-grid">
+        <label class="param-card">
+          <div class="param-label-row">
+            <span class="param-name">Min Contour Area</span>
+            <span class="param-value"><span id="minAreaVal">300</span> px²</span>
+          </div>
+          <input type="range" id="minAreaRange" min="50" max="5000" step="25" value="300" />
+          <input type="number" id="minAreaInput" class="px-input" min="10" max="50000" step="10" value="300" />
+          <span class="param-hint">Filters out tiny noise specks below this area.</span>
+        </label>
+
+        <label class="param-card">
+          <div class="param-label-row">
+            <span class="param-name">Morphology Kernel</span>
+            <span class="param-value"><span id="kernelVal">5×5</span> px</span>
+          </div>
+          <select id="kernelSelect" class="px-select">
+            <option value="3">3×3 (fine detail)</option>
+            <option value="5" selected>5×5 (default)</option>
+            <option value="7">7×7 (stronger smoothing)</option>
+            <option value="9">9×9 (heavy cleanup)</option>
+            <option value="11">11×11 (aggressive)</option>
+          </select>
+          <span class="param-hint">Used for Opening (noise) &amp; Closing (holes).</span>
+        </label>
+
+        <label class="param-card">
+          <div class="param-label-row">
+            <span class="param-name">Gaussian Blur Kernel</span>
+            <span class="param-value"><span id="blurVal">5×5</span> px</span>
+          </div>
+          <select id="blurSelect" class="px-select">
+            <option value="3">3×3 (light blur)</option>
+            <option value="5" selected>5×5 (default)</option>
+            <option value="7">7×7 (medium blur)</option>
+            <option value="9">9×9 (strong blur)</option>
+          </select>
+          <span class="param-hint">Reduces texture noise before Otsu threshold.</span>
+        </label>
+
+        <label class="param-card">
+          <div class="param-label-row">
+            <span class="param-name">Row Sort Band</span>
+            <span class="param-value"><span id="rowBandVal">50</span> px</span>
+          </div>
+          <input type="range" id="rowBandRange" min="10" max="150" step="5" value="50" />
+          <input type="number" id="rowBandInput" class="px-input" min="10" max="300" step="5" value="50" />
+          <span class="param-hint">Groups coins top-to-bottom for #1..#n order.</span>
+        </label>
+      </div>
+
+      <div class="drawer-actions">
+        <button type="button" class="px-btn px-btn--ghost" id="resetParamsBtn">
+          <svg class="px-icon"><use href="#ico-reset"></use></svg>
+          <span>Reset Defaults</span>
+        </button>
+        <button type="button" class="px-btn px-btn--gold" id="rerunParamsBtn" disabled>
+          <svg class="px-icon"><use href="#ico-contours"></use></svg>
+          <span>Re-run Detection</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Hidden shared file input -->
+    <input
+      type="file"
+      id="fileInput"
+      accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+      hidden
+    />
+
+    <main id="top">
+      <!-- Active Session Toolbar (shown once an image has been analyzed or attempted) -->
+      <section class="action-bar" id="actionBar" hidden>
+        <div class="file-chip">
+          <svg class="px-icon text-amber"><use href="#ico-contours"></use></svg>
+          <span class="file-chip-label">FILE:</span>
+          <strong id="activeFilename">—</strong>
+          <span class="px-badge px-badge--gold" id="activeResizeBadge">600×600 px</span>
+          <span class="px-badge px-badge--cream" id="activeParamsBadge">Min 300 px² · Morph 5×5</span>
+        </div>
+
+        <div class="action-bar-buttons">
+          <button type="button" class="px-btn px-btn--gold" id="changeImageBtn">
+            <svg class="px-icon"><use href="#ico-upload"></use></svg>
+            <span>New Image</span>
+          </button>
+          <button type="button" class="px-btn px-btn--cream" id="trySampleInlineBtn" aria-expanded="false" aria-controls="sampleDrawer">
+            <svg class="px-icon"><use href="#ico-sparkle"></use></svg>
+            <span>Samples</span>
+          </button>
+          <button type="button" class="px-btn px-btn--ghost" id="resetAllBtn">
+            <svg class="px-icon"><use href="#ico-reset"></use></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Collapsible Real Sample Coin Photo Gallery -->
+      <section class="sample-drawer" id="sampleDrawer" hidden aria-label="Sample coin photos">
+        <div class="sample-drawer-head">
+          <div class="drawer-title">
+            <svg class="px-icon text-amber"><use href="#ico-sparkle"></use></svg>
+            <span>SAMPLE COIN PHOTOS</span>
+            <span class="px-badge px-badge--cream" id="sampleCountBadge">0 photos</span>
+          </div>
+          <button type="button" class="px-btn px-btn--ghost px-btn--sm" id="closeSampleDrawerBtn" aria-label="Close sample gallery">
+            <svg class="px-icon"><use href="#ico-close"></use></svg>
+          </button>
+        </div>
+        <div class="sample-grid" id="sampleGridDrawer"></div>
+      </section>
+
+      <!-- Empty / Upload Hero State (inspired by ART.flora desktop hero + mascot badge) -->
+      <section class="hero-card" id="uploadHero">
+        <div class="hero-left">
+          <div class="hero-eyebrow">
+            <svg class="px-icon"><use href="#ico-sparkle"></use></svg>
+            <span>RETRO OPENCV VISION LAB</span>
+          </div>
+
+          <h1 class="hero-title">
+            DETECT &amp; COUNT<br />
+            <span>GOLD &amp; SILVER COINS</span>
+          </h1>
+
+          <p class="hero-desc">
+            Upload a photo of coins to run the complete 6-stage OpenCV pipeline:
+            <strong>600×600 px</strong> resize, grayscale + Gaussian blur, Otsu thresholding,
+            <strong>5×5</strong> morphology, contour numbering, and RGB + shape feature extraction.
+          </p>
+
+          <!-- Drag & Drop Zone -->
+          <div
+            class="dropzone"
+            id="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop a coin image here or click to choose a file"
+          >
+            <div class="dropzone-icon">
+              <svg class="px-icon px-icon--lg"><use href="#ico-upload"></use></svg>
+            </div>
+            <div class="dropzone-copy">
+              <strong>Drop your coin image here</strong>
+              <span>JPG, JPEG, or PNG · Max 12 MB · Auto-resized to 600×600 px</span>
+            </div>
+            <div class="dropzone-actions">
+              <button type="button" class="px-btn px-btn--gold" id="chooseFileBtn">
+                <svg class="px-icon"><use href="#ico-upload"></use></svg>
+                <span>Choose Image</span>
+              </button>
+              <button type="button" class="px-btn px-btn--cream" id="trySampleBtn">
+                <svg class="px-icon"><use href="#ico-sparkle"></use></svg>
+                <span>Try Sample Coin Image</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pipeline-chips" aria-label="Pipeline steps">
+            <span class="px-chip">1. 600×600 px</span>
+            <span class="px-chip">2. Gray + Blur</span>
+            <span class="px-chip">3. Otsu Mask</span>
+            <span class="px-chip">4. 5×5 Morph</span>
+            <span class="px-chip">5. RETR_EXTERNAL</span>
+            <span class="px-chip">6. RGB + Shape</span>
+          </div>
+
+          <div class="hero-samples" id="heroSamplesBlock" hidden>
+            <div class="hero-samples-head">
+              <span class="hero-samples-title">OR PICK A REAL SAMPLE PHOTO</span>
+              <span class="px-badge px-badge--cream" id="heroSampleCountBadge">0 photos</span>
+            </div>
+            <div class="sample-grid sample-grid--compact" id="sampleGridHero"></div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="mascot-stage">
+            <span class="stage-px stage-px--a"></span>
+            <span class="stage-px stage-px--b"></span>
+            <span class="stage-px stage-px--c"></span>
+            <span class="stage-px stage-px--d"></span>
+            <span class="stage-sparkle stage-sparkle--1">✦</span>
+            <span class="stage-sparkle stage-sparkle--2">✦</span>
+            <div class="mascot-circle">
+              <img
+                src="{{ url_for('static', filename='assets/coin_mascot.png') }}"
+                alt="Star coin pixel mascot"
+                class="hero-mascot-img"
+              />
+            </div>
+            <div class="mascot-caption">
+              <span class="px-badge px-badge--dark">READY TO SCAN</span>
+              <p>Otsu · Morphology · Contour #1..#N</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading Banner -->
+      <section class="status-banner status-banner--loading" id="loadingState" hidden aria-live="polite">
+        <div class="loading-coin-wrap">
+          <img
+            src="{{ url_for('static', filename='assets/coin_mascot.png') }}"
+            alt=""
+            class="loading-coin"
+          />
+        </div>
+        <div>
+          <strong class="status-title">RUNNING OPENCV PIPELINE...</strong>
+          <p class="status-text">
+            Resizing to 600×600 px → Grayscale &amp; Blur → Otsu Threshold → Morphology → Detecting Contours
+          </p>
+        </div>
+      </section>
+
+      <!-- Error / Empty Detection Banner -->
+      <section class="status-banner status-banner--error" id="errorBanner" hidden role="alert">
+        <div class="error-icon-box">
+          <svg class="px-icon px-icon--lg"><use href="#ico-alert"></use></svg>
+        </div>
+        <div class="error-copy">
+          <strong class="status-title" id="errorTitle">Detection Failed</strong>
+          <p class="status-text" id="errorMessage"></p>
+          <div class="error-meta" id="errorMeta" hidden></div>
+        </div>
+        <div class="error-actions">
+          <button type="button" class="px-btn px-btn--cream" id="errorOpenParamsBtn">
+            <svg class="px-icon"><use href="#ico-settings"></use></svg>
+            <span>Tune Params</span>
+          </button>
+          <button type="button" class="px-btn px-btn--ghost" id="dismissErrorBtn" aria-label="Dismiss error">
+            <svg class="px-icon"><use href="#ico-close"></use></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Results Section -->
+      <section class="results-section" id="resultsSection" hidden>
+        <!-- Top Summary Strip (5 Pixel Stat Cards) -->
+        <div class="summary-strip" aria-label="Detection summary metrics">
+          <article class="stat-card stat-card--highlight">
+            <span class="stat-label">TOTAL COINS</span>
+            <strong class="stat-value" id="statTotalCoins">0</strong>
+            <span class="stat-foot" id="statNoiseMeta">0 noise filtered</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">AVG AREA</span>
+            <strong class="stat-value" id="statAvgArea">0</strong>
+            <span class="stat-foot">px² per coin</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">AVG CIRCULARITY</span>
+            <strong class="stat-value" id="statAvgCirc">0.000</strong>
+            <span class="stat-foot">4πA / P² (1.0 = circle)</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">AVG ASPECT RATIO</span>
+            <strong class="stat-value" id="statAvgAspect">0.000</strong>
+            <span class="stat-foot">bounding box w / h</span>
+          </article>
+
+          <article class="stat-card stat-card--size">
+            <span class="stat-label">IMAGE SIZE</span>
+            <strong class="stat-value stat-value--compact" id="statImageSize">600×600 px</strong>
+            <span class="stat-foot" id="statOrigSize">input: —</span>
+          </article>
+        </div>
+
+        <!-- Interactive 2×3 Pipeline Grid -->
+        <section class="section-block" id="pipelineSection">
+          <div class="section-head">
+            <div class="section-title-group">
+              <svg class="px-icon text-amber"><use href="#ico-grid"></use></svg>
+              <h2>2×3 OPENCV PIPELINE GRID</h2>
+              <span class="px-badge px-badge--cream">Click any panel to zoom</span>
+            </div>
+            <button type="button" class="px-btn px-btn--cream" id="downloadContourBtn">
+              <svg class="px-icon"><use href="#ico-contours"></use></svg>
+              <span>Save Contour PNG</span>
+            </button>
+          </div>
+
+          <div class="pipeline-grid">
+            <!-- Panel 1: Original RGB -->
+            <article class="panel-card" data-panel="original_rgb" tabindex="0" role="button" aria-label="Inspect Panel 1: Original RGB">
+              <div class="panel-head">
+                <span class="panel-num">1</span>
+                <span class="panel-title">Original RGB</span>
+                <span class="panel-tag">600×600</span>
+              </div>
+              <div class="panel-media">
+                <img id="imgOriginal" alt="Panel 1: Original RGB resized to 600 by 600 pixels" />
+                <span class="panel-zoom-hint">
+                  <svg class="px-icon"><use href="#ico-zoom"></use></svg> Zoom
+                </span>
+              </div>
+              <div class="panel-foot">Input image resized to 600×600 px</div>
+            </article>
+
+            <!-- Panel 2: Preprocessing (600x600 Grayscale + Blur) -->
+            <article class="panel-card" data-panel="preprocessing" tabindex="0" role="button" aria-label="Inspect Panel 2: Preprocessing">
+              <div class="panel-head">
+                <span class="panel-num">2</span>
+                <span class="panel-title">Preprocessing</span>
+                <span class="panel-tag" id="panelBlurTag">600×600</span>
+              </div>
+              <div class="panel-media">
+                <img id="imgPreprocessing" alt="Panel 2: 600 by 600 Grayscale and Gaussian Blur" />
+                <span class="panel-zoom-hint">
+                  <svg class="px-icon"><use href="#ico-zoom"></use></svg> Zoom
+                </span>
+              </div>
+              <div class="panel-foot" id="panelPreprocFoot">600×600 Grayscale + Gaussian Blur (5×5)</div>
+            </article>
+
+            <!-- Panel 3: Otsu Thresholding -->
+            <article class="panel-card" data-panel="otsu" tabindex="0" role="button" aria-label="Inspect Panel 3: Otsu Thresholding">
+              <div class="panel-head">
+                <span class="panel-num">3</span>
+                <span class="panel-title">Otsu Thresholding</span>
+                <span class="panel-tag" id="panelOtsuTag">T = —</span>
+              </div>
+              <div class="panel-media">
+                <img id="imgOtsu" alt="Panel 3: Otsu Thresholding binary mask" />
+                <span class="panel-zoom-hint">
+                  <svg class="px-icon"><use href="#ico-zoom"></use></svg> Zoom
+                </span>
+              </div>
+              <div class="panel-foot" id="panelOtsuFoot">Coins white (255) · Background black (0)</div>
+            </article>
+
+            <!-- Panel 4: Morphology (Opening + Closing) -->
+            <article class="panel-card" data-panel="morphology" tabindex="0" role="button" aria-label="Inspect Panel 4: Morphology">
+              <div class="panel-head">
+                <span class="panel-num">4</span>
+                <span class="panel-title">Morphology</span>
+                <span class="panel-tag" id="panelMorphTag">5×5</span>
+              </div>
+              <div class="panel-media">
+                <img id="imgMorphology" alt="Panel 4: Morphological Opening and Closing mask" />
+                <span class="panel-zoom-hint">
+                  <svg class="px-icon"><use href="#ico-zoom"></use></svg> Zoom
+                </span>
+              </div>
+              <div class="panel-foot" id="panelMorphFoot">Opening (noise) → Closing (holes)</div>
+            </article>
+
+            <!-- Panel 5: Detected Coins (#1..#n) -->
+            <article class="panel-card panel-card--accent" data-panel="contours" tabindex="0" role="button" aria-label="Inspect Panel 5: Detected Coins">
+              <div class="panel-head">
+                <span class="panel-num panel-num--green">5</span>
+                <span class="panel-title" id="panelContourTitle">Detected Coins</span>
+                <span class="panel-tag panel-tag--green" id="panelContourCount">0 coins</span>
+              </div>
+              <div class="panel-media">
+                <img id="imgContours" alt="Panel 5: Detected coin contours numbered" />
+                <span class="panel-zoom-hint">
+                  <svg class="px-icon"><use href="#ico-zoom"></use></svg> Zoom
+                </span>
+              </div>
+              <div class="panel-foot">RETR_EXTERNAL · Sorted top-to-bottom, left-to-right</div>
+            </article>
+
+            <!-- Panel 6: Feature Summary Card -->
+            <article class="panel-card panel-card--summary" data-panel="summary_card" tabindex="0" role="button" aria-label="Inspect Panel 6: Feature Summary Card">
+              <div class="panel-head">
+                <span class="panel-num panel-num--gold">6</span>
+                <span class="panel-title">Feature Summary Card</span>
+                <span class="panel-tag panel-tag--gold">AVG</span>
+              </div>
+              <div class="summary-panel-body">
+                <div class="sum-card-top">
+                  <img
+                    src="{{ url_for('static', filename='assets/coin_mascot.png') }}"
+                    alt=""
+                    class="sum-card-coin"
+                  />
+                  <div>
+                    <div class="sum-card-heading">AVERAGE FEATURES</div>
+                    <div class="sum-card-sub" id="sumCardSubtitle">600×600 px · 0 Coins</div>
+                  </div>
+                </div>
+
+                <div class="sum-rgb-row">
+                  <span class="swatch-lg" id="sumAvgSwatch"></span>
+                  <div class="sum-rgb-grid">
+                    <span><strong>R</strong> <em id="sumMeanR">0.0</em></span>
+                    <span><strong>G</strong> <em id="sumMeanG">0.0</em></span>
+                    <span><strong>B</strong> <em id="sumMeanB">0.0</em></span>
+                  </div>
+                </div>
+
+                <dl class="sum-metrics-list">
+                  <div><dt>Resize</dt><dd id="sumResize">600×600 px</dd></div>
+                  <div><dt>Total Objects</dt><dd id="sumTotalCoins">0 coins</dd></div>
+                  <div><dt>Mean Area</dt><dd id="sumArea">0 px²</dd></div>
+                  <div><dt>Mean Perimeter</dt><dd id="sumPerimeter">0.0 px</dd></div>
+                  <div><dt>Aspect Ratio</dt><dd id="sumAspect">0.000</dd></div>
+                  <div><dt>Circularity</dt><dd id="sumCircularity">0.000</dd></div>
+                </dl>
+              </div>
+              <div class="panel-foot">Click to inspect full summary breakdown</div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Per-Coin Breakdown Table -->
+        <section class="section-block" id="tableSection">
+          <div class="section-head">
+            <div class="section-title-group">
+              <svg class="px-icon text-amber"><use href="#ico-table"></use></svg>
+              <h2>PER-COIN BREAKDOWN</h2>
+              <span class="px-badge px-badge--gold" id="tableCountBadge">0 rows</span>
+            </div>
+
+            <div class="table-toolbar">
+              <input
+                type="search"
+                id="coinSearchInput"
+                class="px-input px-input--search"
+                placeholder="Filter #1, #2..."
+                aria-label="Filter coins by number"
+              />
+              <button type="button" class="px-btn px-btn--cream" id="exportCsvBtn">
+                <svg class="px-icon"><use href="#ico-export"></use></svg>
+                <span>CSV</span>
+              </button>
+              <button type="button" class="px-btn px-btn--gold" id="exportJsonBtn">
+                <svg class="px-icon"><use href="#ico-export"></use></svg>
+                <span>JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="coin-table">
+              <thead>
+                <tr>
+                  <th><button type="button" class="sort-btn" data-sort="id">Coin #</button></th>
+                  <th><button type="button" class="sort-btn" data-sort="area">Area (px²)</button></th>
+                  <th><button type="button" class="sort-btn" data-sort="perimeter">Perimeter (px)</button></th>
+                  <th><button type="button" class="sort-btn" data-sort="aspect_ratio">Aspect Ratio</button></th>
+                  <th><button type="button" class="sort-btn" data-sort="circularity">Circularity</button></th>
+                  <th><button type="button" class="sort-btn" data-sort="mean_r">Mean RGB</button></th>
+                  <th>Bounding Box</th>
+                </tr>
+              </thead>
+              <tbody id="coinTableBody"></tbody>
+              <tfoot id="coinTableFoot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-left">
+        <img
+          src="{{ url_for('static', filename='assets/coin_mascot.png') }}"
+          alt=""
+          class="footer-coin"
+        />
+        <span>KOIN.px · Automatic Coin Detection &amp; Feature Extraction</span>
+      </div>
+      <div class="footer-right">
+        <span>Pipeline: 600×600 px · Otsu · 5×5 Morph · RETR_EXTERNAL</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Zoom / Inspect Lightbox Modal -->
+  <div class="modal-backdrop" id="inspectModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="px-badge px-badge--gold" id="modalStepBadge">PANEL 1 / 6</span>
+          <h3 id="modalTitle">Original RGB</h3>
+        </div>
+        <div class="modal-controls">
+          <button type="button" class="px-btn px-btn--cream px-btn--sm" id="modalPrevBtn" aria-label="Previous panel">◀</button>
+          <button type="button" class="px-btn px-btn--cream px-btn--sm" id="modalNextBtn" aria-label="Next panel">▶</button>
+          <button type="button" class="px-btn px-btn--gold px-btn--sm" id="modalDownloadBtn">
+            <svg class="px-icon"><use href="#ico-export"></use></svg>
+            <span>PNG</span>
+          </button>
+          <button type="button" class="px-btn px-btn--ghost px-btn--sm" id="modalCloseBtn" aria-label="Close modal">
+            <svg class="px-icon"><use href="#ico-close"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="modalBody">
+        <img id="modalImage" alt="Zoomed OpenCV pipeline panel" />
+        <div class="modal-summary-clone" id="modalSummaryClone" hidden></div>
+      </div>
+
+      <div class="modal-foot">
+        <span id="modalCaption">—</span>
+        <span class="modal-kbd">Keys: ← / → to browse · Esc to close</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
